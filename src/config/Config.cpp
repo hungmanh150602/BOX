@@ -31,9 +31,64 @@ static bool isNonEmptyString(JsonVariantConst value)
   return value.is<const char *>() && value.as<const char *>()[0] != '\0';
 }
 
-static bool readUnicastMac(JsonArrayConst values, uint8_t mac[6])
+static int8_t hexDigit(char value)
 {
-  if (values.size() != 6)
+  if (value >= '0' && value <= '9')
+  {
+    return value - '0';
+  }
+  if (value >= 'a' && value <= 'f')
+  {
+    return value - 'a' + 10;
+  }
+  if (value >= 'A' && value <= 'F')
+  {
+    return value - 'A' + 10;
+  }
+  return -1;
+}
+
+static bool readUnicastMac(JsonVariantConst value, uint8_t mac[6])
+{
+  if (value.is<const char *>())
+  {
+    const char *text = value.as<const char *>();
+    if (text == nullptr || std::strlen(text) != 17)
+    {
+      return false;
+    }
+
+    for (size_t i = 0; i < 6; ++i)
+    {
+      const size_t offset = i * 3;
+      const int8_t high = hexDigit(text[offset]);
+      const int8_t low = hexDigit(text[offset + 1]);
+      if (high < 0 || low < 0 || (i < 5 && text[offset + 2] != ':'))
+      {
+        return false;
+      }
+      mac[i] = static_cast<uint8_t>((high << 4) | low);
+    }
+  }
+  else if (value.is<JsonArrayConst>())
+  {
+    JsonArrayConst values = value.as<JsonArrayConst>();
+    if (values.size() != 6)
+    {
+      return false;
+    }
+
+    for (size_t i = 0; i < 6; ++i)
+    {
+      JsonVariantConst byte = values[i];
+      if (!byte.is<uint8_t>())
+      {
+        return false;
+      }
+      mac[i] = byte.as<uint8_t>();
+    }
+  }
+  else
   {
     return false;
   }
@@ -42,17 +97,9 @@ static bool readUnicastMac(JsonArrayConst values, uint8_t mac[6])
   bool allBroadcast = true;
   for (size_t i = 0; i < 6; ++i)
   {
-    JsonVariantConst value = values[i];
-    if (!value.is<uint8_t>())
-    {
-      return false;
-    }
-
-    mac[i] = value.as<uint8_t>();
     allZero = allZero && mac[i] == 0;
     allBroadcast = allBroadcast && mac[i] == 0xFF;
   }
-
   return !allZero && !allBroadcast && (mac[0] & 0x01) == 0;
 }
 
@@ -160,9 +207,9 @@ bool loadAppConfig()
   {
     JsonObjectConst entry = receivers[i].as<JsonObjectConst>();
     JsonVariantConst id = entry["id"];
-    JsonArrayConst macValues = entry["mac"].as<JsonArrayConst>();
+    JsonVariantConst macValue = entry["mac"];
     EspNowReceiver receiver = {};
-    if (!isNonEmptyString(id) || !readUnicastMac(macValues, receiver.mac))
+    if (!isNonEmptyString(id) || !readUnicastMac(macValue, receiver.mac))
     {
       // Serial.println("Invalid ESP-NOW receiver");
       return false;

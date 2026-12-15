@@ -21,4 +21,6 @@ ESP-NOW dùng `espNowReceivers` để khai báo danh sách thiết bị (mỗi t
 `id` và `mac`). Mỗi câu lệnh trong bảng lệnh của firmware được gắn với một ID:
 lệnh bật/tắt bơm được gửi riêng tới thiết bị có ID `pump`. Để thêm thiết bị,
 thêm mục vào danh sách rồi ánh xạ lệnh tương ứng tới ID đó trong code. Chỉ dùng
-`espNowReceivers`; mỗi thiết bị phải có `id` duy nhất và một địa chỉ `mac` hợp lệ.
+`espNowReceivers`; mỗi thiết bị phải có `id` duy nhất và một địa chỉ `mac` hợp lệ
+dạng chuỗi hex, ví dụ `"50:02:91:76:38:58"`. Mảng 6 số thập phân cũ vẫn được
+chấp nhận để không làm hỏng cấu hình hiện có.

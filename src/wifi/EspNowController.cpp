@@ -63,7 +63,7 @@ void initializeEspNow()
   }
 
   espNowReady = true;
-  showMessage("ESP-NOW ready", "Peers registered");
+  // showMessage("ESP-NOW ready", "Peers registered");
   delay(2000);
 }
 
