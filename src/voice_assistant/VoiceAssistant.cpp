@@ -11,7 +11,7 @@
 /**
  * Deepgram speech-to-text conversion.
  *
- * /record.wav is opened for reading and streamed directly in an HTTP POST.
+ * The configured recording is opened and streamed directly in an HTTP POST.
  * The JSON response is parsed to obtain the first transcript value.
  */
 String speechToText(const char *filePath)
@@ -21,7 +21,8 @@ String speechToText(const char *filePath)
    * Send the WAV file with audio/wav content and a Token Authorization header.
    * Return an empty string for file, HTTP, or JSON parsing failures.
    */
-  if (!WiFi.isConnected() || !DEEPGRAM_URL[0] || !DEEPGRAM_API_KEY[0])
+  if (!WiFi.isConnected() || !appConfig.deepgramUrl.length() ||
+      !appConfig.deepgramApiKey.length())
   {
     return "";
   }
@@ -31,15 +32,15 @@ String speechToText(const char *filePath)
     return "";
 
   HTTPClient http;
-  http.setTimeout(HTTP_TIMEOUT_MS);
+  http.setTimeout(appConfig.httpTimeoutMs);
 
-  if (!http.begin(DEEPGRAM_URL))
+  if (!http.begin(appConfig.deepgramUrl.c_str()))
   {
     inputFile.close();
     return "";
   }
 
-  http.addHeader("Authorization", String("Token ") + DEEPGRAM_API_KEY);
+  http.addHeader("Authorization", String("Token ") + appConfig.deepgramApiKey);
   http.addHeader("Content-Type", "audio/wav");
 
   int statusCode = http.sendRequest("POST", &inputFile, inputFile.size());
@@ -79,19 +80,20 @@ bool sendTextToAI(const String &question)
    * Validate configuration and construct a generateContent request.
    * Return true only after HTTP 200, valid JSON, and a non-empty reply.
    */
-  if (!WiFi.isConnected() || !GEMINI_URL[0] || !GEMINI_API_KEY[0])
+  if (!WiFi.isConnected() || !appConfig.geminiUrl.length() ||
+      !appConfig.geminiApiKey.length())
   {
     return false;
   }
 
   HTTPClient http;
-  http.setTimeout(HTTP_TIMEOUT_MS);
+  http.setTimeout(appConfig.httpTimeoutMs);
 
-  if (!http.begin(GEMINI_URL))
+  if (!http.begin(appConfig.geminiUrl.c_str()))
     return false;
 
   http.addHeader("Content-Type", "application/json");
-  http.addHeader("x-goog-api-key", GEMINI_API_KEY);
+  http.addHeader("x-goog-api-key", appConfig.geminiApiKey);
 
   DynamicJsonDocument requestDoc(2048);
   JsonArray contents = requestDoc.createNestedArray("contents");

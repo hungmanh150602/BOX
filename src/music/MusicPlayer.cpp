@@ -86,20 +86,36 @@ static bool isSupportedAudioFile(const String &path)
 
 static bool scanMusicDirectory()
 {
-  File directory = SD.open(SD_MUSIC_DIRECTORY);
-  if (!directory || !directory.isDirectory())
+  String directoryPath = appConfig.sdMusicDirectory;
+  while (directoryPath.length() > 1 && directoryPath.endsWith("/"))
   {
-    if (directory)
-    {
-      directory.close();
-    }
+    directoryPath.remove(directoryPath.length() - 1, 1);
+  }
+  if (!directoryPath.startsWith("/"))
+  {
+    directoryPath = "/" + directoryPath;
+  }
+
+  File directory = SD.open(directoryPath.c_str());
+  if (!directory)
+  {
+    showMessage("Khong mo duoc thu muc", directoryPath);
+    // Serial.printf("Cannot open SD music directory: %s\n", directoryPath.c_str());
+    return false;
+  }
+
+  if (!directory.isDirectory())
+  {
+    directory.close();
+    showMessage("Duong dan khong phai thu muc", directoryPath);
+    // Serial.printf("SD music path is not a directory: %s\n", directoryPath.c_str());
     return false;
   }
 
   File entry = directory.openNextFile();
   while (entry)
   {
-    String entryPath = makeSDEntryPath(SD_MUSIC_DIRECTORY, entry.name());
+    String entryPath = makeSDEntryPath(directoryPath, entry.name());
     if (!entry.isDirectory() && isSupportedAudioFile(entryPath))
     {
       Track track;
@@ -129,7 +145,6 @@ void openSDListMenu()
   if (!scanMusicDirectory())
   {
     sdTracks.clear();
-    showMessage("Loi quet thu muc SD");
     return;
   }
 
@@ -186,7 +201,7 @@ void startRadio()
   /** Stop the current source, start internet radio, and update the UI. */
   stopMusic();
   selectedMusicSource = MusicSource::RADIO;
-  audio.connecttohost(HOST_RADIO);
+  audio.connecttohost(appConfig.radioHost.c_str());
   enterState(AppState::PLAYING_RADIO);
 }
 

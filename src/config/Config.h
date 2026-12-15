@@ -3,35 +3,44 @@
 
 #include <Arduino.h>
 #include <driver/i2s.h>
+#include <vector>
 
-/** User configuration: network credentials, API settings, and network timeouts. */
-extern const char WIFI_SSID_1[];
-extern const char WIFI_PASSWORD_1[];
-extern const char WIFI_SSID_2[];
-extern const char WIFI_PASSWORD_2[];
+static constexpr size_t WIFI_PROFILE_MAX = 20;
+static constexpr size_t ESP_NOW_MAX_RECEIVERS = 20;
 
-extern const struct WiFiProfile WIFI_PROFILES[2];
-extern const size_t WIFI_PROFILE_COUNT;
+struct WiFiProfile
+{
+  String ssid;
+  String password;
+};
 
-extern const char DEEPGRAM_API_KEY[];
-extern const char DEEPGRAM_URL[];
+struct EspNowReceiver
+{
+  String id;
+  uint8_t mac[6];
+};
 
-extern const char GEMINI_API_KEY[];
-extern const char GEMINI_URL[];
-/** Complete Gemini generateContent endpoint URL. */
+struct AppConfig
+{
+  std::vector<WiFiProfile> wifiProfiles;
+  String deepgramApiKey;
+  String deepgramUrl;
+  String geminiApiKey;
+  String geminiUrl;
+  std::vector<EspNowReceiver> espNowReceivers;
+  String radioHost;
+  String recordFile;
+  String sdMusicDirectory;
+  uint32_t httpTimeoutMs;
+  uint32_t wifiConnectTimeoutMs;
+  uint32_t wifiRetryIntervalMs;
+  uint32_t sampleRate;
+};
 
-extern const uint8_t ESP_NOW_RECEIVER_MAC[6];
+extern AppConfig appConfig;
+bool loadAppConfig();
 
-extern const char HOST_RADIO[];
-extern const char RECORD_FILE[];
-extern const char SD_MUSIC_DIRECTORY[];
-
-extern const uint32_t HTTP_TIMEOUT_MS;
-extern const uint32_t WIFI_CONNECT_TIMEOUT_MS;
-extern const uint32_t WIFI_RETRY_INTERVAL_MS;
-/** End of user configuration. */
-
-/** Hardware pin map, OLED dimensions, and recording parameters. */
+/** Hardware pin map and OLED dimensions required during startup. */
 extern const uint8_t SCREEN_WIDTH;
 extern const uint8_t SCREEN_HEIGHT;
 extern const int8_t OLED_RESET;
@@ -55,7 +64,6 @@ extern const int8_t MIC_I2S_SD;
 extern const int8_t MIC_I2S_SCK;
 extern bool micReady;
 
-extern const uint32_t SAMPLE_RATE;
 enum { AUDIO_BUFFER_SIZE = 512 };
 extern const uint8_t WAV_HEADER_SIZE;
 /** End of hardware configuration. */
@@ -105,12 +113,6 @@ enum class RecordingPurpose : uint8_t
   NONE,
   TRANSCRIPTION,
   VOICE_ASSISTANT
-};
-
-struct WiFiProfile
-{
-  const char *ssid;
-  const char *password;
 };
 
 struct Track

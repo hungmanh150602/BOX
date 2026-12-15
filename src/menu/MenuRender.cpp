@@ -84,13 +84,30 @@ void renderCurrentScreen()
     return;
 
   case AppState::WIFI_MENU:
-    oled.setCursor(0, 8);
-    oled.print(selectedWiFi == 0 ? "> " : "  ");
-    oled.println(WIFI_SSID_1);
-    oled.setCursor(0, 29);
-    oled.print(selectedWiFi == 1 ? "> " : "  ");
-    oled.println(WIFI_SSID_2);
+  {
+    size_t networkCount = availableWiFiCount();
+    if (networkCount == 0)
+    {
+      oled.setCursor(0, 24);
+      oled.println("Khong tim thay WiFi");
+      break;
+    }
+
+    size_t firstNetwork = (static_cast<size_t>(selectedWiFi) / 3) * 3;
+    for (size_t row = 0; row < 3; ++row)
+    {
+      size_t networkIndex = firstNetwork + row;
+      if (networkIndex >= networkCount)
+      {
+        break;
+      }
+
+      oled.setCursor(0, 5 + row * 21);
+      oled.print(selectedWiFi == static_cast<int>(networkIndex) ? "> " : "  ");
+      oled.println(scannedWiFiSSID(networkIndex));
+    }
     break;
+  }
 
   case AppState::RECORD_MENU:
     oled.setCursor(0, 10);

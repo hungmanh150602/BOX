@@ -2,6 +2,7 @@
 #include "config/Config.h"
 #include "menu/MenuRender.hpp"
 #include <WiFi.h>
+#include <vector>
 
 static uint32_t wifiAttemptStartedAt = 0;
 static uint32_t wifiLastRetryAt = 0;
@@ -9,7 +10,64 @@ static uint32_t wifiSuccessMessageStartedAt = 0;
 static bool wifiConnecting = false;
 static bool wifiConnectedBefore = false;
 static bool wifiSuccessMessageVisible = false;
+static std::vector<String> scannedWiFiNetworks;
 int selectedWiFi = 0;
+
+bool scanWiFiNetworks()
+{
+  scannedWiFiNetworks.clear();
+  selectedWiFi = 0;
+  showMessage("Dang quet WiFi...");
+
+  int networkCount = WiFi.scanNetworks();
+  if (networkCount < 0)
+  {
+    // Serial.printf("WiFi scan failed: %d\n", networkCount);
+    WiFi.scanDelete();
+    return false;
+  }
+
+  for (int networkIndex = 0; networkIndex < networkCount; ++networkIndex)
+  {
+    String ssid = WiFi.SSID(networkIndex);
+    if (ssid.isEmpty())
+    {
+      continue;
+    }
+
+    bool alreadyListed = false;
+    for (const String &listedSSID : scannedWiFiNetworks)
+    {
+      if (listedSSID == ssid)
+      {
+        alreadyListed = true;
+        break;
+      }
+    }
+
+    if (!alreadyListed)
+    {
+      scannedWiFiNetworks.push_back(ssid);
+    }
+  }
+
+  WiFi.scanDelete();
+  return true;
+}
+
+size_t availableWiFiCount()
+{
+  return scannedWiFiNetworks.size();
+}
+
+String scannedWiFiSSID(size_t availableIndex)
+{
+  if (availableIndex >= scannedWiFiNetworks.size())
+  {
+    return "";
+  }
+  return scannedWiFiNetworks[availableIndex];
+}
 
 /**
  * WiFi connection manager.
@@ -24,26 +82,42 @@ void connectSelectedWiFi()
    * Validate the profile index, disconnect the old network, switch ESP32 to STA,
    * start the asynchronous connection, and record the timeout start time.
    */
-  if (selectedWiFi < 0 || selectedWiFi >= static_cast<int>(WIFI_PROFILE_COUNT))
+  if (selectedWiFi < 0 ||
+      selectedWiFi >= static_cast<int>(scannedWiFiNetworks.size()))
+  {
+    return;
+  }
+
+  const String &selectedSSID = scannedWiFiNetworks[selectedWiFi];
+  const WiFiProfile *profile = nullptr;
+  for (const WiFiProfile &candidate : appConfig.wifiProfiles)
+  {
+    if (candidate.ssid == selectedSSID)
+    {
+      profile = &candidate;
+      break;
+    }
+  }
+
+  if (profile == nullptr)
   {
     return;
   }
 
   WiFi.disconnect(false, false);
   WiFi.mode(WIFI_STA);
-  WiFi.begin(WIFI_PROFILES[selectedWiFi].ssid,
-             WIFI_PROFILES[selectedWiFi].password);
+  WiFi.begin(profile->ssid.c_str(), profile->password.c_str());
 
   wifiConnecting = true;
   wifiAttemptStartedAt = millis();
-  showMessage("Dang ket noi WiFi", WIFI_PROFILES[selectedWiFi].ssid);
+  showMessage("Dang ket noi WiFi", profile->ssid);
 }
 
 void maintainWiFiConnection()
 {
   /**
    * If connected: clear the connecting flag and show the IP address briefly.
-   * If connecting: check the 15-second timeout.
+   * If connecting: check the configured timeout.
    * If disconnected after prior success: retry reconnect periodically.
    */
   if (wifiSuccessMessageVisible)
@@ -73,19 +147,18 @@ void maintainWiFiConnection()
 
   if (wifiConnecting)
   {
-    if (millis() - wifiAttemptStartedAt >= WIFI_CONNECT_TIMEOUT_MS)
+    if (millis() - wifiAttemptStartedAt >= appConfig.wifiConnectTimeoutMs)
     {
       wifiConnecting = false;
       WiFi.disconnect();
-      showMessage("Ket noi that bai", "Thu lai trong menu");
-      enterState(AppState::WIFI_MENU);
+      renderCurrentScreen();
     }
     return;
   }
 
   /** Attempt automatic recovery after a timeout when WiFi was previously connected. */
   if (wifiConnectedBefore &&
-      millis() - wifiLastRetryAt >= WIFI_RETRY_INTERVAL_MS)
+      millis() - wifiLastRetryAt >= appConfig.wifiRetryIntervalMs)
   {
     wifiLastRetryAt = millis();
     WiFi.reconnect();

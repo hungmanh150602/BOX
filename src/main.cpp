@@ -13,7 +13,7 @@
  * - The speaker is controlled by the Audio library and a standard I2S output.
  *
  * Configuration notes:
- * - Fill in the WiFi information and the Deepgram/Gemini API settings first.
+ * - Copy config.example.json to /config.json on the SD card and fill it in.
  * - HTTP requests are synchronous and may briefly block loop() while waiting.
  * - Callbacks do not access the SD card or call APIs to keep button handling fast.
  */
@@ -79,19 +79,12 @@ static void onLongPressStop()
 
 /*
  * Hardware and library initialization.
- * Initialization order: button, I2C/OLED, SPI/SD, speaker/microphone I2S,
+ * Initialization order: I2C/OLED, SPI/SD/config, button, speaker/microphone I2S,
  * WiFi, button callbacks, and the initial menu screen.
  */
 void setup()
 {
-  /*
-   * Configure each peripheral independently.
-   * Unavailable devices remain represented by oledReady, sdReady, or micReady
-   * so the rest of the application can continue safely.
-   */
   // Serial.begin(115200);
-  pinMode(BUTTON_PIN, INPUT_PULLUP);
-
   Wire.begin();
   oledReady = oled.begin(SSD1306_SWITCHCAPVCC, OLED_ADDRESS);
   if (!oledReady)
@@ -108,7 +101,21 @@ void setup()
   digitalWrite(SD_CS_PIN, HIGH);
   SPI.begin(SPI_SCK_PIN, SPI_MISO_PIN, SPI_MOSI_PIN);
   sdReady = SD.begin(SD_CS_PIN);
+  if (!sdReady)
+  {
+    showMessage("Loi the SD", "Khong the mount");
+    for (;;)
+      delay(1000);
+  }
 
+  if (!loadAppConfig())
+  {
+    showMessage("Loi config", "Kiem tra config.json");
+    for (;;)
+      delay(1000);
+  }
+
+  pinMode(BUTTON_PIN, INPUT_PULLUP);
   audio.setPinout(I2S_SPEAKER_BCLK, I2S_SPEAKER_LRC, I2S_SPEAKER_DOUT);
   audio.setVolume(volumeLevel);
 
@@ -123,12 +130,7 @@ void setup()
   button.attachDuringLongPress(onDuringLongPress);
   button.attachLongPressStop(onLongPressStop);
 
-  if (!sdReady)
-  {
-    showMessage("SD ERROR", "Kiem tra the SD");
-    delay(2000);
-  }
-  else if (!micReady)
+  if (!micReady)
   {
     showMessage("MIC I2S ERROR");
     delay(2000);

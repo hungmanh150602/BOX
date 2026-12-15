@@ -33,10 +33,13 @@ static void moveSelection(int direction)
     break;
 
   case AppState::WIFI_MENU:
+    if (availableWiFiCount() == 0)
+      break;
+
     selectedWiFi += direction;
     if (selectedWiFi < 0)
-      selectedWiFi = WIFI_PROFILE_COUNT - 1;
-    if (selectedWiFi >= static_cast<int>(WIFI_PROFILE_COUNT))
+      selectedWiFi = static_cast<int>(availableWiFiCount()) - 1;
+    if (selectedWiFi >= static_cast<int>(availableWiFiCount()))
       selectedWiFi = 0;
     break;
 
@@ -88,8 +91,15 @@ static void processDoubleClick(int direction)
     switch (selectedMainMenu)
     {
     case 0:
+    {
+      bool scanSucceeded = scanWiFiNetworks();
       enterState(AppState::WIFI_MENU);
+      if (!scanSucceeded)
+      {
+        showMessage("Loi quet WiFi");
+      }
       break;
+    }
     case 1:
       enterState(AppState::RECORD_MENU);
       break;

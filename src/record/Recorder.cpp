@@ -20,7 +20,7 @@ static uint32_t recordedPcmBytes = 0;
  * The file uses the little-endian WAV format:
  * - RIFF/WAVE chunk markers and the fmt chunk.
  * - RIFF and PCM data sizes are updated after recording.
- * - Recordings are mono, 16-bit PCM at SAMPLE_RATE.
+ * - Recordings are mono, 16-bit PCM at the configured sample rate.
  */
 static void writeLittleEndian16(File &file, uint16_t value)
 {
@@ -100,8 +100,8 @@ static bool updateWavHeader(File &file)
 /**
  * I2S recording manager.
  *
- * Microphone data is read in small blocks and written sequentially to
- * /record.wav. Starting a recording removes the previous file.
+ * Microphone data is read in small blocks and written sequentially to the
+ * configured recording path. Starting a recording removes the previous file.
  */
 void startRecording(RecordingPurpose purpose)
 {
@@ -122,22 +122,22 @@ void startRecording(RecordingPurpose purpose)
 
   /** FILE_WRITE may append on some Arduino-ESP32 filesystem implementations. */
   /** Remove the old recording so the WAV header starts at offset zero. */
-  if (SD.exists(RECORD_FILE))
+  if (SD.exists(appConfig.recordFile.c_str()))
   {
-    SD.remove(RECORD_FILE);
+    SD.remove(appConfig.recordFile.c_str());
   }
 
-  recordingFile = SD.open(RECORD_FILE, FILE_WRITE);
+  recordingFile = SD.open(appConfig.recordFile.c_str(), FILE_WRITE);
   if (!recordingFile)
   {
     showMessage("Loi mo file WAV");
     return;
   }
 
-  if (!writeWavHeader(recordingFile, SAMPLE_RATE, 16))
+  if (!writeWavHeader(recordingFile, appConfig.sampleRate, 16))
   {
     recordingFile.close();
-    SD.remove(RECORD_FILE);
+    SD.remove(appConfig.recordFile.c_str());
     showMessage("Loi tao WAV header");
     return;
   }
@@ -201,21 +201,21 @@ void stopRecording()
 
   if (completedPurpose == RecordingPurpose::TRANSCRIPTION)
   {
-    if (sdReady && SD.exists(RECORD_FILE))
+    if (sdReady && SD.exists(appConfig.recordFile.c_str()))
     {
       enterState(AppState::PROCESSING_VOICE);
       showMessage("Dang xu ly am thanh", "Vui long cho...");
 
       if (!WiFi.isConnected())
       {
-        Serial.println("Speech-to-text failed: WiFi is not connected.");
+        // Serial.println("Speech-to-text failed: WiFi is not connected.");
       }
       else
       {
-        String transcript = speechToText(RECORD_FILE);
+        String transcript = speechToText(appConfig.recordFile.c_str());
         if (transcript.length() == 0)
         {
-          Serial.println("Speech-to-text failed: no transcript returned.");
+          // Serial.println("Speech-to-text failed: no transcript returned.");
         }
         else
         {
@@ -227,7 +227,7 @@ void stopRecording()
     }
     else
     {
-      Serial.println("Speech-to-text failed: recording file is unavailable.");
+      // Serial.println("Speech-to-text failed: recording file is unavailable.");
       enterState(AppState::RECORD_MENU);
     }
   }
@@ -243,7 +243,7 @@ void stopRecording()
       return;
     }
 
-    String transcript = speechToText(RECORD_FILE);
+    String transcript = speechToText(appConfig.recordFile.c_str());
     if (transcript.length() == 0)
     {
       showMessage("Khong nhan dang duoc", "Kiem tra Deepgram");

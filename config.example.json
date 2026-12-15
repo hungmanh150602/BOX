@@ -1,0 +1,37 @@
+{
+  "wifi": [
+    {
+      "ssid": "Manh Hung",
+      "password": ""
+    },
+    {
+      "ssid": "Thế giới bao la.",
+      "password": ""
+    }
+  ],
+  "deepgram": {
+    "apiKey": "",
+    "url": "https://api.deepgram.com/v1/listen?language=vi&model=nova-2"
+  },
+  "gemini": {
+    "apiKey": "",
+    "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
+  },
+  "espNowReceivers": [
+    {
+      "id": "pump",
+      "mac": [80, 2, 145, 118, 56, 88]
+    }
+  ],
+  "radio": {
+    "url": "http://0n-80s.radionetz.de:8000/0n-70s.mp3",
+    "recordFile": "/Music/record.wav",
+    "musicDirectory": "/Music/"
+  },
+  "timeouts": {
+    "httpMs": 20000,
+    "wifiConnectMs": 15000,
+    "wifiRetryMs": 10000
+  },
+  "sampleRate": 16000
+}
